@@ -30,9 +30,12 @@ experiments = {
     "Dropout": (DropoutCNN, "dropout_best.pth"),
     "Batch Normalization": (BatchNormCNN, "batchnorm_best.pth"),
     "Data Augmentation": (BaselineCNN, "augmentation_best.pth"),
-    "SGD Optimizer": (BaselineCNN, "optimizer_best.pth")
-}
 
+    "SGD Optimizer (LR 0.01)": (BaselineCNN, "optimizer_best.pth"),
+    "SGD Optimizer (LR 0.001)": (BaselineCNN, "SGD_LR_0001_best.pth"),
+    "SGD Optimizer (LR 0.1)": (BaselineCNN, "SGD_LR_01_best.pth"),
+    "Adam Optimizer (LR 0.001)": (BaselineCNN, "Adam_LR_001_best.pth")
+}
 
 def evaluate_model(model, loader):
 
