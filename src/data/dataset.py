@@ -1,4 +1,3 @@
-
 import os
 from pathlib import Path
 from collections import Counter
@@ -9,18 +8,18 @@ from sklearn.model_selection import train_test_split
 
 
 # Dataset location
-DATA_DIR = Path(
-    os.environ.get(
-        "FER_DATA_DIR",
-        r"C:\Users\DELL\Downloads\W2 Dataset-20261120\train\train"
-    )
-)
+DATA_DIR = Path(os.environ.get(
+    "FER_DATA_DIR",
+    "data/FER2013/train"
+))
+
 # Reproducibility
 RANDOM_STATE = 42
 VALIDATION_SIZE = 0.20
 BATCH_SIZE = 64
 
-# Image preprocessing
+
+# Normal preprocessing
 image_transform = transforms.Compose([
     transforms.Grayscale(num_output_channels=1),
     transforms.Resize((48, 48)),
@@ -29,14 +28,25 @@ image_transform = transforms.Compose([
 ])
 
 
-def create_data_loaders():
+# Data augmentation preprocessing
+augmentation_transform = transforms.Compose([
+    transforms.Grayscale(num_output_channels=1),
+    transforms.Resize((48, 48)),
+    transforms.RandomHorizontalFlip(p=0.5),
+    transforms.RandomRotation(10),
+    transforms.ToTensor(),
+    transforms.Normalize((0.5,), (0.5,))
+])
+
+
+def create_data_loaders(use_augmentation=False):
 
     if not DATA_DIR.exists():
         raise FileNotFoundError(
             f"Training dataset not found: {DATA_DIR}"
         )
 
-    # Load training images
+    # Original dataset
     full_dataset = datasets.ImageFolder(
         root=str(DATA_DIR),
         transform=image_transform
@@ -53,10 +63,31 @@ def create_data_loaders():
         stratify=labels
     )
 
-    train_dataset = Subset(full_dataset, train_indices)
-    val_dataset = Subset(full_dataset, val_indices)
+    # Apply augmentation only to training images
+    if use_augmentation:
 
-    # Data loaders
+        augmentation_dataset = datasets.ImageFolder(
+            root=str(DATA_DIR),
+            transform=augmentation_transform
+        )
+
+        train_dataset = Subset(
+            augmentation_dataset,
+            train_indices
+        )
+
+    else:
+        train_dataset = Subset(
+            full_dataset,
+            train_indices
+        )
+
+    # Validation images use normal preprocessing
+    val_dataset = Subset(
+        full_dataset,
+        val_indices
+    )
+
     train_loader = DataLoader(
         train_dataset,
         batch_size=BATCH_SIZE,
@@ -94,7 +125,6 @@ if __name__ == "__main__":
     for class_index, class_name in enumerate(full_dataset.classes):
         print(f"{class_name}: {class_counts[class_index]} images")
 
-    # Check one batch
     images, labels = next(iter(train_loader))
 
     print("\nBATCH CHECK")
